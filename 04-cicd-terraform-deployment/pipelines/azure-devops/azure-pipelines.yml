@@ -1,0 +1,95 @@
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - 04-cicd-terraform-deployment/terraform/workload/*
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  TF_WORKING_DIR: "$(System.DefaultWorkingDirectory)/04-cicd-terraform-deployment/terraform/workload"
+  AZURE_SERVICE_CONNECTION: "sc-azure-oidc-terraform" # Workload Identity Federation service connection
+  TFSTATE_RG: "rg-cicd-tfstate"
+  TFSTATE_SA: "stcicdtfstatexxxxxx"
+
+stages:
+  - stage: ValidateAndPlan
+    displayName: "Terraform Validate & Plan"
+    jobs:
+      - job: Plan
+        steps:
+          - task: TerraformInstaller@1
+            inputs:
+              terraformVersion: "1.6.5"
+
+          - task: AzureCLI@2
+            displayName: "Terraform Init, Validate, and Plan (OIDC)"
+            inputs:
+              azureSubscription: "$(AZURE_SERVICE_CONNECTION)"
+              scriptType: bash
+              scriptLocation: inlineScript
+              addSpnToEnvironment: true
+              inlineScript: |
+                export ARM_CLIENT_ID="$servicePrincipalId"
+                export ARM_TENANT_ID="$tenantId"
+                export ARM_OIDC_TOKEN="$idToken"
+                export ARM_USE_OIDC="true"
+                export ARM_SUBSCRIPTION_ID="$(az account show --query id -o tsv)"
+
+                cd "$(TF_WORKING_DIR)"
+                terraform fmt -check -recursive
+                terraform init \
+                  -backend-config="resource_group_name=$(TFSTATE_RG)" \
+                  -backend-config="storage_account_name=$(TFSTATE_SA)" \
+                  -backend-config="container_name=tfstate" \
+                  -backend-config="key=cicd-workload.tfstate"
+                terraform validate
+                terraform plan -out="$(Build.ArtifactStagingDirectory)/tfplan"
+
+          - publish: "$(Build.ArtifactStagingDirectory)/tfplan"
+            artifact: tfplan
+
+  - stage: ApplyProduction
+    displayName: "Terraform Apply (Approval Gate)"
+    dependsOn: ValidateAndPlan
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      # Configure Approvals & Checks on the 'terraform-production' Environment in Azure DevOps
+      - deployment: Apply
+        environment: "terraform-production"
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+                - download: current
+                  artifact: tfplan
+
+                - task: TerraformInstaller@1
+                  inputs:
+                    terraformVersion: "1.6.5"
+
+                - task: AzureCLI@2
+                  displayName: "Terraform Apply Approved Plan (OIDC + Blob Lock)"
+                  inputs:
+                    azureSubscription: "$(AZURE_SERVICE_CONNECTION)"
+                    scriptType: bash
+                    scriptLocation: inlineScript
+                    addSpnToEnvironment: true
+                    inlineScript: |
+                      export ARM_CLIENT_ID="$servicePrincipalId"
+                      export ARM_TENANT_ID="$tenantId"
+                      export ARM_OIDC_TOKEN="$idToken"
+                      export ARM_USE_OIDC="true"
+                      export ARM_SUBSCRIPTION_ID="$(az account show --query id -o tsv)"
+
+                      cd "$(TF_WORKING_DIR)"
+                      terraform init \
+                        -backend-config="resource_group_name=$(TFSTATE_RG)" \
+                        -backend-config="storage_account_name=$(TFSTATE_SA)" \
+                        -backend-config="container_name=tfstate" \
+                        -backend-config="key=cicd-workload.tfstate"
+                      terraform apply -auto-approve "$(Pipeline.Workspace)/tfplan/tfplan"

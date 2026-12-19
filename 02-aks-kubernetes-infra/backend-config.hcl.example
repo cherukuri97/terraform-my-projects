@@ -1,0 +1,6 @@
+# Copy to backend-config.hcl and fill in your Azure Storage remote state details
+resource_group_name  = "rg-tfstate-prod"
+storage_account_name = "sttfstatexxxxxxxx"
+container_name       = "tfstate"
+key                  = "prod-aks-infra.tfstate"
+use_azuread_auth     = true

@@ -1,0 +1,42 @@
+#cloud-config
+package_update: true
+packages:
+  - nginx
+  - postgresql-client
+
+write_files:
+  - path: /etc/nginx/sites-available/default
+    permissions: "0644"
+    content: |
+      server {
+          listen 80 default_server;
+          server_name _;
+
+          location /health {
+              access_log off;
+              return 200 "healthy\n";
+              add_header Content-Type text/plain;
+          }
+
+          location / {
+              root /var/www/html;
+              index index.html;
+          }
+      }
+
+  - path: /var/www/html/index.html
+    permissions: "0644"
+    content: |
+      <!DOCTYPE html>
+      <html lang="en">
+      <head><title>Azure 3-Tier Web App</title></head>
+      <body style="font-family: sans-serif; padding: 2rem;">
+        <h1>Production 3-Tier Web Application on Azure</h1>
+        <p><strong>Tier 2 (Compute):</strong> Served by private VMSS instance.</p>
+        <p><strong>Tier 3 (Database Host):</strong> ${db_fqdn}</p>
+      </body>
+      </html>
+
+runcmd:
+  - systemctl enable nginx
+  - systemctl restart nginx

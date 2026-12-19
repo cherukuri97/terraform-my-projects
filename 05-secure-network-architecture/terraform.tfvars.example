@@ -1,0 +1,15 @@
+project_name = "secnet"
+environment  = "prod"
+location     = "eastus2"
+
+# Replace with your SSH public key
+admin_ssh_public_key = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQC...replace-with-your-key..."
+
+# Prefer setting TF_VAR_sql_admin_password in CI/CD or local env
+sql_admin_login    = "sqladminuser"
+sql_admin_password = "ChangeMe-StrongSqlP@ss1!"
+
+tags = {
+  Owner      = "SecurityEngineering"
+  Compliance = "PrivateLink-ZeroTrust"
+}

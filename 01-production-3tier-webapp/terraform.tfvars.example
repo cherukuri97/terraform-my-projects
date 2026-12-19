@@ -1,0 +1,20 @@
+project_name = "webapp"
+environment  = "prod"
+location     = "eastus2"
+
+# Replace with your actual SSH public key: cat ~/.ssh/id_rsa.pub
+admin_ssh_public_key = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQC...replace-with-your-key..."
+
+# Prefer passing sensitive passwords via TF_VAR_postgres_admin_password in production
+postgres_admin_login    = "pgadmin"
+postgres_admin_password = "ChangeMe-StrongP@ssw0rd!"
+
+# Cost-friendly study defaults (uncomment for learning labs):
+# vmss_sku           = "Standard_B1s"
+# postgres_sku       = "B_Standard_B1ms"
+# postgres_enable_ha = false
+
+tags = {
+  Owner      = "PlatformTeam"
+  CostCenter = "WebApp-Prod"
+}

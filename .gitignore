@@ -1,0 +1,22 @@
+# Binaries & Local Terraform Cache
+terraform.exe
+.terraform/
+.terraform.lock.hcl
+
+# State & Plan Files (never commit secrets/state)
+*.tfstate
+*.tfstate.*
+tfplan
+*.tfplan
+
+# Local Secrets & Environment Overrides
+*.tfvars
+!*.tfvars.example
+!03-multi-environment-setup/environments/*.tfvars
+backend-config.hcl
+
+# OS & Editor Artifacts
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/

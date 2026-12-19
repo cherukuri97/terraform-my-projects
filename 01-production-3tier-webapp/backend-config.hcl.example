@@ -1,0 +1,6 @@
+# Copy to backend-config.hcl and fill in the outputs from ./bootstrap
+resource_group_name  = "rg-tfstate-prod"
+storage_account_name = "sttfstatexxxxxxxx"
+container_name       = "tfstate"
+key                  = "prod-3tier-webapp.tfstate"
+use_azuread_auth     = true

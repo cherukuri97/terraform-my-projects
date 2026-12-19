@@ -1,0 +1,18 @@
+project_name = "platform"
+environment  = "prod"
+location     = "eastus2"
+
+# Retrieve your Entra ID group object ID with:
+# az ad group show --group "<group-name>" --query id -o tsv
+admin_group_object_ids = []
+
+# Cost-friendly study defaults:
+# aks_sku_tier        = "Free"
+# system_node_vm_size = "Standard_B2s"
+# user_node_vm_size   = "Standard_B2s"
+# acr_sku             = "Basic"
+
+tags = {
+  Owner      = "PlatformTeam"
+  CostCenter = "AKS-Platform"
+}
